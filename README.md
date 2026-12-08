@@ -6,7 +6,7 @@ Reel is a movie and TV discovery app. The Rust/Dioxus implementation lives in `r
 
 Connect this repository to Netlify and set the production branch to `main`. The root `netlify.toml` contains the build and publish settings:
 
-- Build command installs the stable Rust toolchain, the `wasm32-unknown-unknown` target and Dioxus CLI, then runs `dx build --platform web --release --out-dir dist` from `rust/`.
+- Build command installs the stable Rust toolchain, the `wasm32-unknown-unknown` target and Dioxus CLI, then runs `dx build --platform web --release` from `rust/`.
 - Publish directory: `rust/dist`.
 - Functions directory: `netlify/functions`.
 - Node.js runtime: 22.
@@ -40,10 +40,10 @@ cp .env.example .env
 dx serve --platform web
 ```
 
-For the Axum container server instead of Netlify, build the web assets with `dx build --platform web --release --out-dir dist`, then run `cargo run --release` from `rust/`. The root Dockerfile builds both the Dioxus assets and Axum server.
+For the Axum container server instead of Netlify, build the web assets with `dx build --platform web --release`, then run `cargo run --release` from `rust/`. The root Dockerfile builds both the Dioxus assets and Axum server.
 
 ## Compatibility and verification
 
 The Rust app imports Reel's existing localStorage keys and uses the existing `reel_account_state` table with authenticated-user RLS. The first Rust port covers discovery/search, filters, poster/list views, title details, TV seasons/episodes, CineSrc playback and progress, profile-scoped library data, appearance preferences, OAuth, cloud sync and share links.
 
-This is not yet a verified behavioral lift of every legacy interaction: profile avatar upload/edit and the original Three.js camera/drag wall still need parity work. Run `cargo fmt --all`, `cargo test`, `cargo check` and `cargo check --target wasm32-unknown-unknown`; the live Netlify environment also needs browser smoke tests with real service credentials.
+This is not yet a verified behavioral lift of every legacy interaction: profile avatar upload/edit and the original Three.js camera/drag wall still need parity work. Run `cargo fmt --all -- --check`, `cargo test`, `cargo check` and `cargo check --target wasm32-unknown-unknown`; the live Netlify environment also needs browser smoke tests with real service credentials.
