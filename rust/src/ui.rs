@@ -1,10 +1,11 @@
 use crate::{
     api::{
-        begin_oauth, clear_session, finish_auth, load_cloud_state, load_config, load_discovery,
-        load_genres, load_local_state, load_season, load_session, load_details, oauth_callback_session,
-        save_cloud_state, save_local_state, tmdb, AppConfig, AuthSession,
+        begin_oauth, clear_session, finish_auth, load_cloud_state, load_config, load_details,
+        load_discovery, load_genres, load_local_state, load_season, load_session,
+        oauth_callback_session, save_cloud_state, save_local_state, shared_route, sign_out,
+        AppConfig, AuthSession,
     },
-    models::{CastMember, Episode, Genre, Library, LocalState, MediaItem, Profile, Season},
+    models::{CastMember, Episode, Genre, LocalState, MediaItem, Profile, Season},
 };
 use dioxus::prelude::*;
 use serde_json::{json, Value};
@@ -46,9 +47,9 @@ fn persist(
 }
 
 fn queue_discovery(
-    results: Signal<Vec<MediaItem>>,
-    loading: Signal<bool>,
-    status: Signal<String>,
+    mut results: Signal<Vec<MediaItem>>,
+    mut loading: Signal<bool>,
+    mut status: Signal<String>,
     media_type: String,
     query: String,
     sort: String,
@@ -121,8 +122,8 @@ fn share_url(item: &MediaItem) -> String {
 
 fn begin_playback(
     item: &MediaItem,
-    state: Signal<LocalState>,
-    player: Signal<Option<MediaItem>>,
+    mut state: Signal<LocalState>,
+    mut player: Signal<Option<MediaItem>>,
     config: Signal<AppConfig>,
     session: Signal<Option<AuthSession>>,
 ) {
@@ -156,7 +157,7 @@ fn display_runtime(value: &Value) -> String {
     runtime.map(|minutes| format!("{}h {}m", minutes / 60, minutes % 60)).unwrap_or_default()
 }
 
-fn start_oauth(provider: &'static str, config: Signal<AppConfig>, status: Signal<String>) {
+fn start_oauth(provider: &'static str, config: Signal<AppConfig>, mut status: Signal<String>) {
     let config = config.read().clone();
     if let Err(error) = begin_oauth(&config, provider) { status.set(error); }
 }
@@ -168,7 +169,7 @@ fn handle_player_message(
     session: Signal<Option<AuthSession>>,
 ) {
     let mut player = player;
-    let state = state;
+    let mut state = state;
     let config = config;
     let session = session;
     let handler = Closure::<dyn FnMut(MessageEvent)>::new(move |event: MessageEvent| {
@@ -386,6 +387,9 @@ pub fn App() -> Element {
             && video.get("type").and_then(Value::as_str) == Some("Trailer")))
         .and_then(|video| video.get("key").and_then(Value::as_str)).unwrap_or_default().to_string();
     let share_feedback = if title_year.is_empty() { String::new() } else { "Share this title".into() };
+    let detail_play_label = selected_item.as_ref()
+        .map(|item| if item.kind() == "tv" { "Play episode" } else { "Watch now" })
+        .unwrap_or("Watch now");
     let auth_configured = config.read().auth_configured;
     let signed_in = session.read().clone();
     let selected_for_play = selected_item.clone();
@@ -622,6 +626,8 @@ pub fn App() -> Element {
                                 {
                                     let poster = poster_url(&item, "w92");
                                     let label = item.display_title().to_string();
+                                    let year = item.year().to_string();
+                                    let kind_label = if item.kind() == "tv" { "Series" } else { "Film" };
                                     rsx! {
                                         button { key: "{item.id}", class: "title-row", onclick: move |_| {
                                             selected.set(Some(item.clone()));
@@ -650,7 +656,7 @@ pub fn App() -> Element {
                                             img { src: "{poster}", alt: "", loading: "lazy" }
                                             span { class: "title-row-main",
                                                 strong { "{label}" }
-                                                small { "{item.year()} · {if item.kind() == \"tv\" { \"Series\" } else { \"Film\" }}" }
+                                                small { "{year} · {kind_label}" }
                                             }
                                             span { class: "title-row-rating", "★ {item.vote_average:.1}" }
                                             span { class: "row-arrow", "↗" }
@@ -725,7 +731,7 @@ pub fn App() -> Element {
                                         }
                                         begin_playback(&playable, state, player, config, session);
                                     }
-                                }, "▶  {if item.kind() == \"tv\" { \"Play episode\" } else { \"Watch now\" }}" }
+                                }, "▶  {detail_play_label}" }
                                 button { class: "button-glass", onclick: move |_| {
                                     if let Some(target) = selected_for_watchlist.clone() {
                                         state.with_mut(|current| {
@@ -1062,6 +1068,9 @@ fn LibraryRow(
     };
     let item_for_play = item.clone();
     let item_for_remove = item.clone();
+    let progress_width = if item.done { 100.0 } else if item.d > 0.0 {
+        (item.t / item.d * 100.0).clamp(0.0, 100.0)
+    } else { 0.0 };
     rsx! {
         div { class: "library-row",
             if !cover.is_empty() { img { src: "{cover}", alt: "", loading: "lazy" } }
@@ -1070,7 +1079,7 @@ fn LibraryRow(
                 small { "{subtitle}" }
                 if action_key == "progress" {
                     div { class: "progress-track",
-                        span { style: "width:{if item.done { 100 } else if item.d > 0.0 { (item.t / item.d * 100.0).clamp(0.0,100.0) } else { 0.0 }}%" }
+                        span { style: "width:{progress_width}%" }
                     }
                 }
             }

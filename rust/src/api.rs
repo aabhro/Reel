@@ -104,7 +104,7 @@ pub async fn sign_out(config: &AppConfig, session: &AuthSession) -> Result<(), S
 
 pub fn clear_session() {
     if let Some(storage) = storage() {
-        let _ = storage.delete_item(SESSION_KEY);
+        let _ = storage.remove_item(SESSION_KEY);
     }
 }
 
@@ -258,6 +258,10 @@ pub async fn load_discovery(
     } else { sort.to_string() };
 
     let requests = (1..=pages).map(|page| {
+        let endpoint = endpoint.clone();
+        let query = query.to_string();
+        let order = order.clone();
+        async move {
         let mut params = vec![("page".into(), page.to_string()), ("include_adult".into(), "false".into())];
         if searching {
             params.push(("query".into(), query.trim().into()));
@@ -269,7 +273,8 @@ pub async fn load_discovery(
             if !year_to.is_empty() { params.push((format!("{date_key}.lte"), format!("{year_to}-12-31"))); }
             if min_rating > 0.0 { params.push(("vote_average.gte".into(), min_rating.to_string())); }
         }
-        tmdb(&endpoint, &params)
+        tmdb(&endpoint, &params).await
+        }
     });
     let responses = futures::future::join_all(requests).await;
     let mut successful = 0usize;
