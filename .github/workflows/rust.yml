@@ -36,7 +36,7 @@ jobs:
       - name: Build Dioxus web assets
         run: |
           cargo install dioxus-cli --locked
-          dx build --platform web --release --out-dir dist
+          dx build --platform web --release
         working-directory: rust
       - name: Verify Netlify function syntax
         run: |
