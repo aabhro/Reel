@@ -2,7 +2,8 @@ use crate::{
     api::{
         begin_oauth, clear_session, finish_auth, load_cloud_state, load_config, load_details,
         load_discovery, load_genres, load_local_state, load_season, load_session,
-        oauth_callback_session, save_cloud_state, save_local_state, shared_route, sign_out,
+        oauth_callback_session, restore_guest_backup, save_cloud_state, save_guest_backup,
+        save_local_state, clear_guest_backup, shared_route, sign_out,
         AppConfig, AuthSession,
     },
     models::{CastMember, Episode, Genre, Library, LocalState, MediaItem, Profile, Season},
@@ -158,7 +159,13 @@ fn display_runtime(value: &Value) -> String {
     runtime.map(|minutes| format!("{}h {}m", minutes / 60, minutes % 60)).unwrap_or_default()
 }
 
-fn start_oauth(provider: &'static str, config: Signal<AppConfig>, mut status: Signal<String>) {
+fn start_oauth(
+    provider: &'static str,
+    config: Signal<AppConfig>,
+    state: Signal<LocalState>,
+    mut status: Signal<String>,
+) {
+    save_guest_backup(&state.read().clone());
     let config = config.read().clone();
     if let Err(error) = begin_oauth(&config, provider) { status.set(error); }
 }
@@ -936,7 +943,19 @@ pub fn App() -> Element {
                                     let public_config = config.read().clone();
                                     clear_session();
                                     session.set(None);
-                                    auth_status.set("Signed out. Your local profiles remain on this device.".into());
+                                    let guest_state = restore_guest_backup();
+                                    state.set(guest_state.clone());
+                                    save_local_state(&guest_state);
+                                    clear_guest_backup();
+                                    media_type.set(guest_state.settings.media_type.clone());
+                                    sort.set(guest_state.settings.sort.clone());
+                                    view.set(guest_state.settings.default_view.clone());
+                                    let guest_profile = guest_state.active_profile();
+                                    queue_discovery(
+                                        results, loading, status, media_type(), query(), sort(), genre(),
+                                        year_from(), year_to(), rating(), guest_profile.favorites,
+                                    );
+                                    auth_status.set("Signed out. Restored this device's Guest profiles and library.".into());
                                     overlay.set(String::new());
                                     if let Some(auth) = auth {
                                         spawn(async move {
@@ -949,8 +968,8 @@ pub fn App() -> Element {
                             } else if auth_configured {
                                 p { class: "setting-hint", "Sign in to sync profiles, watchlists and progress across your devices." }
                                 div { class: "auth-buttons",
-                                    button { class: "button-glass", onclick: move |_| start_oauth("google", config, auth_status), "Continue with Google" }
-                                    button { class: "button-glass", onclick: move |_| start_oauth("discord", config, auth_status), "Continue with Discord" }
+                                    button { class: "button-glass", onclick: move |_| start_oauth("google", config, state, auth_status), "Continue with Google" }
+                                    button { class: "button-glass", onclick: move |_| start_oauth("discord", config, state, auth_status), "Continue with Discord" }
                                 }
                             } else {
                                 p { class: "setting-hint", "Guest mode is ready. Add Supabase settings to enable Google and Discord sync." }

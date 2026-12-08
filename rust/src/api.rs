@@ -7,6 +7,7 @@ use web_sys::{UrlSearchParams, window};
 
 const STATE_KEY: &str = "reel-rust-state";
 const SESSION_KEY: &str = "reel-rust-session";
+const GUEST_BACKUP_KEY: &str = "reel-rust-guest-backup";
 
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -78,6 +79,29 @@ pub fn save_local_state(state: &LocalState) {
         let _ = storage.set_item("mw-active-profile", &state.active_profile_id);
         let _ = storage.set_item("mw-settings", &serde_json::to_string(&state.settings).unwrap_or_default());
         let _ = storage.set_item("mw-lib", &serde_json::to_string(&state.active_profile().lib).unwrap_or_default());
+    }
+}
+
+
+pub fn save_guest_backup(state: &LocalState) {
+    let Some(storage) = storage() else { return; };
+    if let Ok(raw) = serde_json::to_string(state) {
+        let _ = storage.set_item(GUEST_BACKUP_KEY, &raw);
+    }
+}
+
+pub fn restore_guest_backup() -> LocalState {
+    let mut state = storage()
+        .and_then(|storage| storage.get_item(GUEST_BACKUP_KEY).ok().flatten())
+        .and_then(|raw| serde_json::from_str::<LocalState>(&raw).ok())
+        .unwrap_or_default();
+    state.normalize();
+    state
+}
+
+pub fn clear_guest_backup() {
+    if let Some(storage) = storage() {
+        let _ = storage.remove_item(GUEST_BACKUP_KEY);
     }
 }
 

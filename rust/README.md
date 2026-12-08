@@ -43,7 +43,7 @@ The Dockerfile at the repository root builds both the WebAssembly frontend and A
 
 ## Data and compatibility
 
-The Rust app imports mw-profiles, mw-active-profile, mw-settings and mw-lib from Reel's existing localStorage when no Rust state exists, then writes normalized state back to those compatibility keys. Cloud state continues to use the existing reel_account_state table and its RLS policies.
+The Rust app imports mw-profiles, mw-active-profile, mw-settings and mw-lib from Reel's existing localStorage when no Rust state exists, then writes normalized state back to those compatibility keys. Cloud state continues to use the existing reel_account_state table and its RLS policies. The Rust app snapshots local Guest state before OAuth and restores that snapshot after sign-out.
 
 The Rust UI covers discovery/search, movie and TV switching, genre/year/rating/sort filters, a poster gallery and list view, title detail metadata/cast/trailers, TV season/episode selection, CineSrc playback and resume progress, profile-scoped watchlists/history/progress, profile switching, appearance preferences, Supabase Google/Discord OAuth, and share links. This is a first Rust port, not yet a verified behavioral lift of every legacy interaction. In particular, profile avatar upload/edit flows and the original Three.js camera/drag behavior still need parity work.
 
