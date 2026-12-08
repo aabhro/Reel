@@ -17,7 +17,7 @@ Set these variables in Netlify:
 
 The Netlify build installs stable Rust, the `wasm32-unknown-unknown` target and Dioxus CLI, then runs:
 
-    dx build --platform web --release --out-dir dist
+    dx build --platform web --release
 
 The public routes `/api/config`, `/api/tmdb`, `/movie/:id` and `/tv/:id` are handled by Netlify Functions. The final SPA rewrite serves the Dioxus app on client-side routes.
 
@@ -35,7 +35,7 @@ From this directory:
     cargo install dioxus-cli --locked
     cp .env.example .env
     # Set TMDB_API_KEY, SUPABASE_URL and SUPABASE_ANON_KEY.
-    dx build --platform web --release --out-dir dist
+    dx build --platform web --release
     cargo run --release
 
 Open http://localhost:8080. The server exposes `/api/config` and `/api/tmdb`; TMDB credentials never enter the WebAssembly bundle.
