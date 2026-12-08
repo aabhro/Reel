@@ -5,9 +5,10 @@ use crate::{
         oauth_callback_session, save_cloud_state, save_local_state, shared_route, sign_out,
         AppConfig, AuthSession,
     },
-    models::{CastMember, Episode, Genre, LocalState, MediaItem, Profile, Season},
+    models::{CastMember, Episode, Genre, Library, LocalState, MediaItem, Profile, Season},
 };
 use dioxus::prelude::*;
+use keyboard_types::Key;
 use serde_json::{json, Value};
 use wasm_bindgen::{closure::Closure, JsCast};
 use web_sys::{window, MessageEvent};
@@ -431,7 +432,7 @@ pub fn App() -> Element {
                             let status = status;
                             let state = state;
                             move |event| {
-                                if event.key() == "Enter" {
+                                if event.key() == Key::Enter {
                                     let profile = state.read().active_profile();
                                     queue_discovery(results, loading, status, media_type(), query(), sort(), genre(), year_from(), year_to(), rating(), profile.favorites);
                                 }
