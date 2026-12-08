@@ -221,7 +221,7 @@ fn handle_player_message(
 #[component]
 pub fn App() -> Element {
     let mut state = use_signal(load_local_state);
-    let mut config = use_signal(AppConfig::default);
+    let config = use_signal(AppConfig::default);
     let mut session = use_signal(load_session);
     let mut query = use_signal(String::new);
     let mut media_type = use_signal(|| state.read().settings.media_type.clone());
@@ -231,9 +231,9 @@ pub fn App() -> Element {
     let mut year_from = use_signal(String::new);
     let mut year_to = use_signal(String::new);
     let mut rating = use_signal(|| 0.0_f64);
-    let mut results = use_signal(Vec::<MediaItem>::new);
+    let results = use_signal(Vec::<MediaItem>::new);
     let mut genres = use_signal(Vec::<Genre>::new);
-    let mut loading = use_signal(|| false);
+    let loading = use_signal(|| false);
     let mut status = use_signal(String::new);
     let mut selected = use_signal(|| None::<MediaItem>);
     let mut details = use_signal(|| None::<Value>);
@@ -454,7 +454,7 @@ pub fn App() -> Element {
                         button { class: if media_type() == "movie" { "active" } else { "" }, onclick: move |_| {
                             media_type.set("movie".into()); state.with_mut(|s| s.settings.media_type = "movie".into()); persist(state, config, session); genre.set(String::new()); selected.set(None);
                             let p = state.read().active_profile();
-                            if let Ok(g) = state.read().settings.sort.clone().parse::<String>() { sort.set(g); }
+                            sort.set(state.read().settings.sort.clone());
                             spawn(async move { if let Ok(found) = load_genres("movie").await { genres.set(found); } });
                             queue_discovery(results, loading, status, "movie".into(), query(), sort(), genre(), year_from(), year_to(), rating(), p.favorites);
                         }, "Films" }
@@ -829,7 +829,12 @@ pub fn App() -> Element {
                         } else {
                             if progress_values.is_empty() { p { class: "empty-copy", "Playback progress will appear here as you watch." } }
                             for item in progress_values.iter().cloned() {
-                                LibraryRow { item, action: if item.done { "Finished" } else { "Resume" }, action_key: "progress", state, config, session, player, selected, details, overlay }
+                                {
+                                    let progress_action = if item.done { "Finished" } else { "Resume" };
+                                    rsx! {
+                                        LibraryRow { item, action: progress_action, action_key: "progress", state, config, session, player, selected, details, overlay }
+                                    }
+                                }
                             }
                         }
                     }
