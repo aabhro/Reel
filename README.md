@@ -6,7 +6,7 @@ Reel is a movie and TV discovery app. The Rust/Dioxus implementation lives in `r
 
 Connect this repository to Netlify and set the production branch to `main`. The root `netlify.toml` contains the build and publish settings:
 
-- Build command installs the stable Rust toolchain, the `wasm32-unknown-unknown` target and Dioxus CLI, then runs `dx build --platform web --release --out-dir dist` from `rust/`.
+- Build command installs the stable Rust toolchain, the `wasm32-unknown-unknown` target and Dioxus CLI, then runs `dx build --platform web --release` from `rust/`. Dioxus CLI 0.7 writes its default web output to `rust/dist`; do not pass the removed `--out-dir` option.
 - Publish directory: `rust/dist`.
 - Functions directory: `netlify/functions`.
 - Node.js runtime: 22.
@@ -40,7 +40,7 @@ cp .env.example .env
 dx serve --platform web
 ```
 
-For the Axum container server instead of Netlify, build the web assets with `dx build --platform web --release --out-dir dist`, then run `cargo run --release` from `rust/`. The root Dockerfile builds both the Dioxus assets and Axum server.
+For the Axum container server instead of Netlify, build the web assets with `dx build --platform web --release`, then run `cargo run --release` from `rust/`. The root Dockerfile builds both the Dioxus assets and Axum server.
 
 ## Compatibility and verification
 
