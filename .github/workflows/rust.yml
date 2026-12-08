@@ -1,0 +1,31 @@
+name: Rust app
+
+on:
+  push:
+    branches: [main, rust-liquid-glass]
+    paths:
+      - "rust/**"
+      - ".github/workflows/rust.yml"
+  pull_request:
+    paths:
+      - "rust/**"
+      - ".github/workflows/rust.yml"
+  workflow_dispatch:
+
+jobs:
+  check:
+    name: Check native and WebAssembly targets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - name: Format Rust sources
+        run: cargo fmt --manifest-path rust/Cargo.toml --all
+      - name: Test and check native server
+        run: |
+          cargo test --manifest-path rust/Cargo.toml
+          cargo check --manifest-path rust/Cargo.toml
+      - name: Check browser app
+        run: cargo check --manifest-path rust/Cargo.toml --target wasm32-unknown-unknown

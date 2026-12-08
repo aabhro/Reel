@@ -4,3 +4,8 @@
 .netlify/
 node_modules/
 .DS_Store
+
+# Rust build output and local configuration
+/rust/.env
+/rust/target/
+/rust/dist/

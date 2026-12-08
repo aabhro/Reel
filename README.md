@@ -6,7 +6,7 @@
 
 A canvas-driven movie and TV discovery app with multi-profile libraries, per-episode progress, social sign-in and cloud sync.
 
-Reel is open source under the MIT License.
+Reel is open source under the MIT License. A Rust/WebAssembly + Axum implementation is being developed in [rust/](rust/README.md), with a liquid-glass interface and container deployment.
 
 ## Features
 
@@ -127,3 +127,10 @@ Netlify Dev serves the frontend and emulates Functions at the same /api/config a
 Movie and TV metadata, posters and backdrops are supplied by TMDB. Reel is not affiliated with or endorsed by TMDB.
 
 Playback is provided through an external CineSrc embed. Reel does not host video files.
+
+
+## Rust implementation
+
+The rust/ directory contains the Rust port: a Dioxus WebAssembly frontend and Axum server. It adds a liquid-glass visual system and keeps TMDB's API key on the server. See rust/README.md for setup, environment variables and Docker deployment.
+
+The existing static JavaScript/Netlify deployment is retained until the Rust port has passed browser-based feature and service checks. Do not point the production domain at the Rust container until TMDB, Supabase OAuth/cloud sync, playback, and shared title routes have been smoke-tested.
