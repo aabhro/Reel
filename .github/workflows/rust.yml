@@ -5,16 +5,20 @@ on:
     branches: [main, rust-liquid-glass]
     paths:
       - "rust/**"
+      - "netlify.toml"
+      - "netlify/functions/**"
       - ".github/workflows/rust.yml"
   pull_request:
     paths:
       - "rust/**"
+      - "netlify.toml"
+      - "netlify/functions/**"
       - ".github/workflows/rust.yml"
   workflow_dispatch:
 
 jobs:
   check:
-    name: Check native and WebAssembly targets
+    name: Check Rust targets and build the Netlify web bundle
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -29,3 +33,13 @@ jobs:
           cargo check --manifest-path rust/Cargo.toml
       - name: Check browser app
         run: cargo check --manifest-path rust/Cargo.toml --target wasm32-unknown-unknown
+      - name: Build Dioxus web assets
+        run: |
+          cargo install dioxus-cli --locked
+          dx build --platform web --release --out-dir dist
+        working-directory: rust
+      - name: Verify Netlify function syntax
+        run: |
+          node --check netlify/functions/config.mjs
+          node --check netlify/functions/tmdb.mjs
+          node --check netlify/functions/share.mjs
