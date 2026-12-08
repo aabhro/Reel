@@ -1,6 +1,10 @@
 [build]
-  publish = "frontend"
+  command = "rustup target add wasm32-unknown-unknown && cargo install dioxus-cli --locked && cd rust && dx build --platform web --release --out-dir dist"
+  publish = "rust/dist"
   functions = "netlify/functions"
+
+[build.environment]
+  NODE_VERSION = "22"
 
 [functions]
   node_bundler = "esbuild"
@@ -13,6 +17,26 @@
 [[redirects]]
   from = "/api/tmdb"
   to = "/.netlify/functions/tmdb"
+  status = 200
+
+[[redirects]]
+  from = "/movie/:id"
+  to = "/.netlify/functions/share?kind=movie&id=:id"
+  status = 200
+
+[[redirects]]
+  from = "/movie/:id/"
+  to = "/.netlify/functions/share?kind=movie&id=:id"
+  status = 200
+
+[[redirects]]
+  from = "/tv/:id"
+  to = "/.netlify/functions/share?kind=tv&id=:id"
+  status = 200
+
+[[redirects]]
+  from = "/tv/:id/"
+  to = "/.netlify/functions/share?kind=tv&id=:id"
   status = 200
 
 [[redirects]]
