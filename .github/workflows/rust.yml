@@ -26,7 +26,7 @@ jobs:
         with:
           targets: wasm32-unknown-unknown
       - name: Format Rust sources
-        run: cargo fmt --manifest-path rust/Cargo.toml --all
+        run: cargo fmt --manifest-path rust/Cargo.toml --all -- --check
       - name: Test and check native server
         run: |
           cargo test --manifest-path rust/Cargo.toml
@@ -36,7 +36,7 @@ jobs:
       - name: Build Dioxus web assets
         run: |
           cargo install dioxus-cli --locked
-          dx build --platform web --release --out-dir dist
+          dx build --platform web --release
         working-directory: rust
       - name: Verify Netlify function syntax
         run: |
